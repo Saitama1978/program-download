@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>APK Download & Donation</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #0ea5e9;
+      --success: #22c55e;
+      --border: rgba(148, 163, 184, 0.2);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: var(--card);
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 40px rgba(0,0,0,.35);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    p { color: var(--muted); line-height: 1.5; margin: 0 0 14px; font-size: 0.95rem; }
+    .box {
+      background: rgba(15, 23, 42, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px;
+      margin-bottom: 16px;
+      font-size: 0.95rem;
+    }
+    .admin-toggle {
+      font-size: 0.8rem;
+      color: var(--accent);
+      background: none;
+      border: none;
+      padding: 0;
+      margin-bottom: 12px;
+      cursor: pointer;
+      text-decoration: underline;
+    }
+    .admin-box {
+      display: none;
+      background: rgba(14, 165, 233, 0.08);
+      border: 1px dashed var(--accent);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 16px;
+    }
+    .admin-box.show { display: block; }
+    .url-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      margin: 8px 0;
+    }
+    .qr-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: #ffffff;
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      min-height: 190px;
+    }
+    .qr-wrapper img {
+      max-width: 190px;
+      width: 100%;
+      height: auto;
+      border-radius: 8px;
+      display: block;
+    }
+    .qr-placeholder {
+      color: #475569;
+      font-size: 0.85rem;
+      text-align: center;
+      display: none;
+    }
+    .num-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .copy-btn {
+      background: #334155;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: #475569; }
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 1rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      display: inline-block;
+      text-align: center;
+    }
+    .btn-primary { background: var(--accent); color: #06121f; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .btn-sm { padding: 8px 12px; font-size: 0.85rem; }
+    .btn-download {
+      background: var(--success);
+      color: #052e16;
+      margin-top: 10px;
+      display: none;
+    }
+    .btn-row { display: flex; gap: 8px; }
+    .status-note {
+      margin-top: 10px;
+      font-size: 0.85rem;
+      color: var(--muted);
+      text-align: center;
+    }
+    .copy-badge {
+      display: none;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.4);
+      color: #86efac;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.82rem;
+      margin-bottom: 12px;
+    }
+    .copy-badge.show { display: block; }
+    .check-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      font-size: 0.9rem;
+      color: var(--text);
+      margin-bottom: 14px;
+      cursor: pointer;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+    .modal-backdrop.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .modal h2 { margin: 0 0 8px; font-size: 1.2rem; }
+    .modal-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .modal-row { display: flex; gap: 8px; }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <h1>App Installer (APK)</h1>
+    <p>Send your GCash donation, message me on Facebook with your receipt screenshot, then reveal the MediaFire download link.</p>
+
+    <!-- Collapsible URL Bar Setup (for Admin/You) -->
+    <button type="button" class="admin-toggle" id="toggleAdminBtn">⚙️ Set Download URL (Admin)</button>
+    <div class="admin-box" id="adminBox">
+      <strong style="font-size: 0.85rem;">Paste MediaFire Download URL:</strong>
+      <input type="url" id="urlInput" class="url-input" placeholder="https://www.mediafire.com/file/..." />
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary btn-sm" id="saveUrlBtn">Save URL</button>
+        <button type="button" class="btn btn-secondary btn-sm" id="copyShareBtn">Copy Share Link</button>
+      </div>
+      <div id="adminStatus" style="font-size: 0.78rem; color: var(--muted); margin-top: 6px;"></div>
+    </div>
+
+    <div class="box">
+      <div class="qr-wrapper">
+        <img id="gcashQrImg" src="gcash-qr.png" alt="GCash QR Code" onerror="this.style.display='none'; document.getElementById('qrFallback').style.display='block';" />
+        <div id="qrFallback" class="qr-placeholder">
+          <strong>GCash QR Slot</strong><br />
+          Save your QR image as <code>gcash-qr.png</code> in the same folder as this HTML file.
+        </div>
+      </div>
+
+      <strong>GCash Donation Details</strong><br />
+      Name: <span id="gcashName">Renante N Fullo</span><br />
+      <div class="num-row">
+        <span>Number: <strong id="gcashNumber">0919 259 0269</strong></span>
+        <button class="copy-btn" id="copyBtn" type="button">Copy</button>
+      </div>
+      <div style="margin-top: 8px; font-size: 0.85rem; color: var(--muted);">
+        Note: Include your <strong>FB Name / Reference No.</strong> in the GCash message.
+      </div>
+    </div>
+
+    <label class="check-row">
+      <input type="checkbox" id="paidCheck" />
+      <span>I have sent my GCash donation and will send my receipt screenshot on Facebook.</span>
+    </label>
+
+    <button class="btn btn-primary" id="fbStepBtn" type="button">Step 1: Message on FB First</button>
+
+    <a class="btn btn-download" id="downloadLink" href="#" target="_blank" rel="noopener noreferrer">
+      Step 2: Download APK (MediaFire)
+    </a>
+
+    <div class="status-note" id="statusNote">
+      Download link stays hidden until you open Facebook to submit your receipt.
+    </div>
+  </main>
+
+  <!-- Activation Popup Modal -->
+  <div class="modal-backdrop" id="activationModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <h2 id="modalTitle">Facebook Receipt Step Opened</h2>
+      <div class="copy-badge" id="autoCopyBadge">
+        ✓ GCash details auto-copied! Paste them in Messenger together with your receipt screenshot.
+      </div>
+      <p>
+        Send your GCash receipt screenshot and app name to <strong id="fbHandle">@reyfully</strong>. Once sent, you can use the unlocked MediaFire download button on the page and wait for your activation instructions.
+      </p>
+      <div class="modal-actions">
+        <div class="modal-row">
+          <a class="btn btn-primary btn-sm" id="fbLink" href="https://www.facebook.com/share/1A34xyMXGn/" target="_blank" rel="noopener noreferrer">
+            Open FB Again
+          </a>
+          <a class="btn btn-secondary btn-sm" id="quickViewQrBtn" href="gcash-qr.png" target="_blank" rel="noopener noreferrer">
+            Quick View QR
+          </a>
+        </div>
+        <button class="btn btn-secondary btn-sm" id="closeModal" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CONFIG = {
+      gcashName: "Renante N Fullo",
+      gcashNumber: "0919 259 0269",
+      gcashQrImage: "gcash-qr.png",
+      fbHandle: "@reyfully",
+      fbUrl: "https://www.facebook.com/share/1A34xyMXGn/",
+      defaultMediafireUrl: "https://www.mediafire.com/file/REPLACE_THIS/app.apk/file"
+    };
+
+    const STORAGE_KEY = "apk_download_url";
+    const params = new URLSearchParams(window.location.search);
+    const paramUrl = params.get("dl");
+
+    let activeDownloadUrl = CONFIG.defaultMediafireUrl;
+    if (paramUrl) {
+      try {
+        activeDownloadUrl = atob(paramUrl);
+      } catch (e) {
+        activeDownloadUrl = paramUrl;
+      }
+    } else if (localStorage.getItem(STORAGE_KEY)) {
+      activeDownloadUrl = localStorage.getItem(STORAGE_KEY);
+    }
+
+    document.getElementById("gcashName").textContent = CONFIG.gcashName;
+    document.getElementById("gcashNumber").textContent = CONFIG.gcashNumber;
+    document.getElementById("gcashQrImg").src = CONFIG.gcashQrImage;
+    document.getElementById("quickViewQrBtn").href = CONFIG.gcashQrImage;
+    document.getElementById("fbHandle").textContent = CONFIG.fbHandle;
+    document.getElementById("fbLink").href = CONFIG.fbUrl;
+
+    // Admin URL Bar controls
+    const toggleAdminBtn = document.getElementById("toggleAdminBtn");
+    const adminBox = document.getElementById("adminBox");
+    const urlInput = document.getElementById("urlInput");
+    const saveUrlBtn = document.getElementById("saveUrlBtn");
+    const copyShareBtn = document.getElementById("copyShareBtn");
+    const adminStatus = document.getElementById("adminStatus");
+
+    urlInput.value = activeDownloadUrl.includes("REPLACE_THIS") ? "" : activeDownloadUrl;
+
+    toggleAdminBtn.addEventListener("click", () => {
+      adminBox.classList.toggle("show");
+    });
+
+    saveUrlBtn.addEventListener("click", () => {
+      const val = urlInput.value.trim();
+      if (!val || !val.startsWith("http")) {
+        adminStatus.textContent = "Pakilagay ang tamang URL na nagsisimula sa https://";
+        return;
+      }
+      activeDownloadUrl = val;
+      localStorage.setItem(STORAGE_KEY, val);
+      adminStatus.textContent = "Na-save na sa browser mo! Ready na para sa Download button.";
+    });
+
+    copyShareBtn.addEventListener("click", () => {
+      const val = urlInput.value.trim() || activeDownloadUrl;
+      if (!val || !val.startsWith("http") || val.includes("REPLACE_THIS")) {
+        adminStatus.textContent = "I-paste muna ang MediaFire URL bago mag-copy ng share link.";
+        return;
+      }
+      const encoded = btoa(val);
+      const base = window.location.origin + window.location.pathname;
+      const shareUrl = `${base}?dl=${encodeURIComponent(encoded)}`;
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        adminStatus.textContent = "Shareable link copied! I-paste mo na ito sa FB post mo.";
+      });
+    });
+
+    // Copy GCash Number button
+    const copyBtn = document.getElementById("copyBtn");
+    copyBtn.addEventListener("click", () => {
+      const cleanNumber = CONFIG.gcashNumber.replace(/\s+/g, "");
+      navigator.clipboard.writeText(cleanNumber).then(() => {
+        copyBtn.textContent = "Copied!";
+        setTimeout(() => { copyBtn.textContent = "Copy"; }, 1800);
+      });
+    });
+
+    // Flow logic with Auto-Copy GCash details
+    const paidCheck = document.getElementById("paidCheck");
+    const fbStepBtn = document.getElementById("fbStepBtn");
+    const downloadLink = document.getElementById("downloadLink");
+    const statusNote = document.getElementById("statusNote");
+    const modal = document.getElementById("activationModal");
+    const autoCopyBadge = document.getElementById("autoCopyBadge");
+    const closeModal = document.getElementById("closeModal");
+
+    fbStepBtn.addEventListener("click", () => {
+      if (!paidCheck.checked) {
+        alert("Pakicheck muna na naipadala na ang GCash donation.");
+        return;
+      }
+      if (!activeDownloadUrl || activeDownloadUrl.includes("REPLACE_THIS")) {
+        alert("Wala pang naka-set na Download URL. I-click ang 'Set Download URL (Admin)' sa taas.");
+        return;
+      }
+
+      const detailsText = `GCash Donation Details\nName: ${CONFIG.gcashName}\nNumber: ${CONFIG.gcashNumber}\n(Attaching receipt screenshot + App Name for activation)`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(detailsText)
+          .then(() => autoCopyBadge.classList.add("show"))
+          .catch(() => autoCopyBadge.classList.remove("show"));
+      }
+
+      window.open(CONFIG.fbUrl, "_blank", "noopener,noreferrer");
+
+      downloadLink.href = activeDownloadUrl;
+      downloadLink.style.display = "inline-block";
+      statusNote.textContent = "FB step opened. Download link is now shown; send your receipt for activation.";
+      modal.classList.add("show");
+    });
+
+    closeModal.addEventListener("click", () => {
+      modal.classList.remove("show");
+    });
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.classList.remove("show");
+    });
+  </script>
+</body>
+</html>
